@@ -1,47 +1,96 @@
 # HCS Mesh
 
-HCS Mesh is a library-first messaging platform scaffold with a durable `platform-api`, a `mirror-worker`, and a strict mock Hedera provider abstraction. It is designed to show production-minded architecture choices without pretending unfinished features already exist.
+HCS Mesh is a library-first distributed messaging platform for building durable publish-subscribe workflows with Hedera-inspired consensus semantics. The repository is organized as reusable TypeScript packages plus a thin runnable stack that proves the packages in a realistic local deployment.
 
-This v1 intentionally focuses on what is implemented today:
+Version `0.1.x` is intentionally honest about scope. It ships a durable `platform-api`, a background `mirror-worker`, an example admin dashboard, PostgreSQL-backed replay and checkpoint state, and a strict mock Hedera provider abstraction. It does not pretend that unimplemented platform features are production-ready.
 
-- durable topics, messages, checkpoints, audit logs, and mirror state in PostgreSQL
-- scope-protected REST APIs owned directly by `platform-api`
-- at-least-once SSE streaming
-- idempotent publish handling
-- a mock Hedera provider behind a clean provider port
-- Docker Compose boot with migrations, Prometheus, and Grafana
+## Project Status
 
-It does not claim stable support for OAuth, RBAC, HTS gating, JSON-RPC relay flows, WebSockets, retry queues, dead-letter queues, or exactly-once delivery. Those remain future work.
+| Area | Status in v0.1.x |
+| --- | --- |
+| Runtime topology | Stable for local and portfolio use |
+| Storage model | PostgreSQL is the source of truth |
+| Streaming transport | SSE only |
+| Delivery model | At-least-once with idempotent publish handling |
+| Hedera integration | Mock provider only |
+| Authentication | JWT with scope enforcement |
+| Operations | Health, readiness, metrics, OpenAPI, Compose boot |
 
-## Repository Shape
+## Why This Repository Exists
 
-The repo is split into reusable packages plus thin runtime apps:
+Most messaging demos stop at toy HTTP handlers or overstate what a prototype actually guarantees. HCS Mesh takes the opposite approach:
 
-- `packages/contracts`: stable HTTP DTOs and wire types
-- `packages/core`: domain logic, auth, errors, repository/provider ports, publish and replay use cases
-- `packages/persistence-postgres`: durable repository implementation and migrations
-- `packages/persistence-memory`: test-only repository and fallback adapters
-- `packages/hedera-port`: provider interfaces
-- `packages/hedera-mock`: mock consensus and mirror provider
-- `packages/http-api`: Fastify app construction, auth middleware, schemas, OpenAPI, and error handling
-- `apps/platform-api`: public API runtime
-- `apps/mirror-worker`: mirror polling runtime
-- `apps/admin-dashboard`: example UI consuming public APIs only
+- shared packages own the real logic, not service entrypoints
+- persisted state backs replay, checkpoints, mirror status, and idempotency
+- public APIs are explicit and documented
+- unsupported features stay out of the stable surface until they exist
 
-## Why The Refactor Looks This Way
+That makes the repository useful both as a portfolio-quality systems project and as a clean starting point for deeper Hedera integration work.
 
-The earlier scaffold had a serious review problem: it advertised many microservices and platform features, but most of the behavior lived in in-memory handlers and pass-through HTTP calls. This refactor collapses that into a smaller, more honest v1:
+## Architecture
 
-- PostgreSQL is the source of truth.
-- The mock Hedera adapter is explicit and replaceable.
-- Public APIs are owned by one stable runtime instead of a gateway plus placeholder services.
-- Shared packages hold the logic, so the applications prove the libraries rather than hiding logic in entrypoints.
+```mermaid
+flowchart LR
+    Client[Clients and Dashboard] --> Nginx[Nginx]
+    Nginx --> API[platform-api]
+    API --> PG[(PostgreSQL)]
+    API --> Redis[(Redis rate limiting)]
+    API --> Provider[Mock Hedera Provider]
+    Worker[mirror-worker] --> Provider
+    Worker --> PG
+    Dashboard[admin-dashboard] --> API
+    Prometheus --> API
+    Prometheus --> Worker
+    Grafana --> Prometheus
+```
 
-More detail lives in [docs/architecture.md](docs/architecture.md) and [docs/design-notes.md](docs/design-notes.md).
+### Runtime Components
 
-## Stable V1 API
+- `platform-api` exposes the stable public API for auth, topics, publish, replay, subscriptions, checkpoints, admin snapshot, health, metrics, and OpenAPI.
+- `mirror-worker` polls the provider mirror surface, records mirror progress, and updates read-model status.
+- `admin-dashboard` is an example application that consumes only documented public APIs.
 
-Public routes:
+### Package Layout
+
+- `packages/contracts` contains stable HTTP DTOs and wire contracts.
+- `packages/core` contains domain models, use cases, auth, ports, errors, and delivery semantics.
+- `packages/http-api` contains Fastify route registration, schemas, auth middleware, error mapping, and OpenAPI generation.
+- `packages/persistence-postgres` contains durable repositories and SQL migrations.
+- `packages/persistence-memory` contains test-only in-memory adapters.
+- `packages/hedera-port` defines the provider contract.
+- `packages/hedera-mock` implements the mock consensus and mirror provider.
+
+More detail is available in [docs/architecture.md](docs/architecture.md) and [docs/design-notes.md](docs/design-notes.md).
+
+## Implemented Capabilities
+
+- Durable topics, canonical messages, checkpoints, audit events, and mirror state in PostgreSQL
+- Replay by sequence number
+- Replay by consensus timestamp
+- Idempotent publish handling keyed by topic and idempotency key
+- Scope-protected JWT authentication for mutating and admin routes
+- SSE topic streaming with at-least-once delivery
+- OpenAPI-backed request and response validation
+- Health, readiness, metrics, and basic benchmark tooling
+- Zero-touch local boot with migrations through Docker Compose
+
+## Explicitly Out Of Scope For V1
+
+These items are not part of the stable implemented surface in `0.1.x`:
+
+- real Hedera SDK integration
+- OAuth, RBAC, and API key management
+- HTS token gating and NFT-based permissions
+- JSON-RPC relay flows
+- WebSocket streaming
+- dead-letter queues and retry queues
+- exactly-once delivery claims
+
+They belong in roadmap or design documentation until they are implemented.
+
+## Stable API Surface
+
+Public routes exposed by `platform-api`:
 
 - `POST /v1/auth/token`
 - `POST /v1/auth/verify`
@@ -55,7 +104,7 @@ Public routes:
 - `GET /v1/topics/:topicId/stream`
 - `GET /v1/admin/snapshot`
 
-Supporting endpoints:
+Operational endpoints:
 
 - `GET /health/live`
 - `GET /health/ready`
@@ -64,17 +113,23 @@ Supporting endpoints:
 - `GET /docs`
 - `GET /openapi.json`
 
-See [docs/api-reference.md](docs/api-reference.md) for request and response shapes.
+The full request and response reference lives in [docs/api-reference.md](docs/api-reference.md).
 
-## Local Boot
+## Quick Start
 
-The default Compose profile is intentionally self-contained:
+### Prerequisites
+
+- Docker with Compose support
+- Node.js `22+` for local non-container workflows
+- npm `10+`
+
+### Boot The Full Stack
 
 ```bash
 docker compose up --build
 ```
 
-Services started by Compose:
+The default stack starts:
 
 - PostgreSQL
 - Redis
@@ -86,18 +141,28 @@ Services started by Compose:
 - Prometheus
 - Grafana
 
-Important local URLs:
+### Local URLs
 
-- Dashboard: `http://localhost:8080`
-- API: `http://localhost:4111`
-- OpenAPI UI: `http://localhost:8080/docs/`
-- OpenAPI JSON: `http://localhost:4111/openapi.json`
-- Prometheus: `http://localhost:9090`
-- Grafana: `http://localhost:3001`
+| Surface | URL |
+| --- | --- |
+| Dashboard | `http://localhost:8080` |
+| API | `http://localhost:4111` |
+| OpenAPI UI | `http://localhost:8080/docs/` |
+| OpenAPI JSON | `http://localhost:4111/openapi.json` |
+| Prometheus | `http://localhost:9090` |
+| Grafana | `http://localhost:3001` |
 
-For local demo use, Compose enables `ALLOW_INSECURE_TOKEN_ISSUANCE=true`. That is a bootstrap convenience only. Production deployments should disable it and front token issuance with a real identity provider.
+### Bootstrap Authentication
 
-## Example Flow
+Local Compose enables `ALLOW_INSECURE_TOKEN_ISSUANCE=true` so the dashboard, smoke test, and API examples work without external identity infrastructure.
+
+This route is for bootstrap and demo use only. Real deployments should:
+
+- set `ALLOW_INSECURE_TOKEN_ISSUANCE=false`
+- provide a real `JWT_SECRET`
+- issue tokens from an external identity provider
+
+## Example Workflow
 
 Issue a bootstrap token:
 
@@ -122,7 +187,7 @@ curl -X POST http://localhost:4111/v1/topics \
   }'
 ```
 
-Publish:
+Publish a message:
 
 ```bash
 curl -X POST http://localhost:4111/v1/topics/orders/messages \
@@ -135,55 +200,70 @@ curl -X POST http://localhost:4111/v1/topics/orders/messages \
   }'
 ```
 
-Replay:
+Replay persisted messages:
 
 ```bash
 curl "http://localhost:4111/v1/topics/orders/messages?afterSequence=0&consumerGroup=orders-projection" \
   -H "authorization: Bearer <token>"
 ```
 
-## Validation
+## Development Workflow
 
-Local validation run in this environment:
-
-- `npm run typecheck`
-- `npm run test`
-
-Additional validation wired into CI:
-
-- `npm run audit`
-- `npm run lint`
-- `npm run build`
-- `docker compose build`
-- `docker compose up -d`
-- `npm run smoke`
-
-The audit policy and the current documented dependency exception are tracked in [docs/security-notes.md](docs/security-notes.md).
-
-## Benchmarks
-
-The repo includes a small benchmark harness:
+Install dependencies:
 
 ```bash
-npm run benchmark
+npm install
 ```
 
-That harness is intentionally small. It is meant to provide repeatable baseline numbers for publish and replay, not to replace full load testing. See [docs/benchmarks.md](docs/benchmarks.md).
+Common commands:
 
-## Additional Docs
+| Command | Purpose |
+| --- | --- |
+| `npm run build` | Build all packages and apps |
+| `npm run typecheck` | Run TypeScript project-reference checks |
+| `npm run lint` | Lint workspaces |
+| `npm run test` | Run unit and integration tests |
+| `npm run audit` | Run production dependency audit |
+| `npm run benchmark` | Run the baseline publish and replay harness |
+| `npm run smoke` | Exercise the Compose stack end to end |
+| `npm run migrate` | Apply PostgreSQL schema migrations |
+
+## Operational Notes
+
+- PostgreSQL is the only system of record.
+- Redis is used only for rate limiting when enabled.
+- SSE is the only stable streaming transport in v1.
+- Readiness checks cover PostgreSQL, Redis when configured, and provider readiness.
+- The mirror path is modeled separately so provider lag and replay behavior remain observable.
+
+The deployment model and environment variables are documented in [docs/deployment.md](docs/deployment.md).
+
+## Documentation
 
 - [docs/architecture.md](docs/architecture.md)
 - [docs/api-reference.md](docs/api-reference.md)
 - [docs/deployment.md](docs/deployment.md)
 - [docs/design-notes.md](docs/design-notes.md)
+- [docs/benchmarks.md](docs/benchmarks.md)
 - [docs/security-notes.md](docs/security-notes.md)
+
+## Quality Bar
+
+The repository is designed to meet a professional open-source baseline for a pre-1.0 infrastructure project:
+
+- typed package boundaries with TypeScript project references
+- durable persistence for core messaging paths
+- schema-validated HTTP APIs
+- scope-enforced authentication
+- automated tests, smoke checks, and build verification
+- docs that distinguish implemented behavior from roadmap intent
 
 ## Roadmap
 
-Near-term follow-ups:
+The next meaningful production steps are:
 
-- replace the mock provider with a real Hedera SDK adapter
-- disable insecure token issuance by default outside local Compose
-- add richer integration tests against live Postgres and Redis in CI
-- add trace propagation and richer operational dashboards
-- add HTS gating and broader authorization models only when they are truly implemented
+- add a real Hedera adapter behind `@hcs-mesh/hedera-port`
+- replace bootstrap token issuance with a real identity flow
+- expand load, chaos, and mirror-lag testing
+- deepen operational dashboards and tracing
+- introduce advanced authorization models only when fully implemented
