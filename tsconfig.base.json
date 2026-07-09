@@ -1,0 +1,29 @@
+{
+  "compilerOptions": {
+    "baseUrl": ".",
+    "target": "ES2022",
+    "module": "CommonJS",
+    "moduleResolution": "Node",
+    "strict": true,
+    "composite": true,
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "paths": {
+      "@hcs-mesh/contracts": ["packages/contracts/src/index.ts"],
+      "@hcs-mesh/hedera-port": ["packages/hedera-port/src/index.ts"],
+      "@hcs-mesh/core": ["packages/core/src/index.ts"],
+      "@hcs-mesh/persistence-memory": ["packages/persistence-memory/src/index.ts"],
+      "@hcs-mesh/persistence-postgres": ["packages/persistence-postgres/src/index.ts"],
+      "@hcs-mesh/hedera-mock": ["packages/hedera-mock/src/index.ts"],
+      "@hcs-mesh/http-api": ["packages/http-api/src/index.ts"]
+    },
+    "types": [
+      "node"
+    ]
+  }
+}

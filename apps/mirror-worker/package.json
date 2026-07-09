@@ -1,0 +1,22 @@
+{
+  "name": "@hcs-mesh/mirror-worker",
+  "version": "0.1.0",
+  "private": true,
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "node ../../node_modules/typescript/bin/tsc -b tsconfig.json",
+    "typecheck": "node ../../node_modules/typescript/bin/tsc -b tsconfig.json --pretty false",
+    "lint": "node ../../node_modules/typescript/bin/tsc -b tsconfig.json --pretty false",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@fastify/cors": "^11.1.0",
+    "@hcs-mesh/core": "0.1.0",
+    "@hcs-mesh/hedera-mock": "0.1.0",
+    "@hcs-mesh/http-api": "0.1.0",
+    "@hcs-mesh/persistence-memory": "0.1.0",
+    "@hcs-mesh/persistence-postgres": "0.1.0",
+    "fastify": "^5.3.3"
+  }
+}

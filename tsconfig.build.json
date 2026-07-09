@@ -1,0 +1,14 @@
+{
+  "files": [],
+  "references": [
+    { "path": "./packages/contracts" },
+    { "path": "./packages/hedera-port" },
+    { "path": "./packages/core" },
+    { "path": "./packages/persistence-memory" },
+    { "path": "./packages/persistence-postgres" },
+    { "path": "./packages/hedera-mock" },
+    { "path": "./packages/http-api" },
+    { "path": "./apps/platform-api" },
+    { "path": "./apps/mirror-worker" }
+  ]
+}

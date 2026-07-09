@@ -1,0 +1,27 @@
+{
+  "name": "@hcs-mesh/http-api",
+  "version": "0.1.0",
+  "private": true,
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "node ../../node_modules/typescript/bin/tsc -b tsconfig.json",
+    "typecheck": "node ../../node_modules/typescript/bin/tsc -b tsconfig.json --pretty false",
+    "lint": "node ../../node_modules/typescript/bin/tsc -b tsconfig.json --pretty false",
+    "test": "node ../../node_modules/tsx/dist/cli.mjs --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@fastify/cors": "^11.1.0",
+    "@fastify/swagger": "^9.5.1",
+    "@fastify/swagger-ui": "^5.2.3",
+    "@hcs-mesh/contracts": "0.1.0",
+    "@hcs-mesh/core": "0.1.0",
+    "fastify": "^5.3.3"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "name": "hcs-mesh-platform",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Library-first Hedera-inspired messaging platform with a durable platform API and mirror worker.",
+  "workspaces": [
+    "packages/contracts",
+    "packages/hedera-port",
+    "packages/core",
+    "packages/persistence-memory",
+    "packages/persistence-postgres",
+    "packages/hedera-mock",
+    "packages/http-api",
+    "apps/platform-api",
+    "apps/mirror-worker",
+    "apps/admin-dashboard"
+  ],
+  "scripts": {
+    "build": "node ./node_modules/typescript/bin/tsc -b tsconfig.build.json && npm run build --workspace @hcs-mesh/admin-dashboard",
+    "typecheck": "node ./node_modules/typescript/bin/tsc -b tsconfig.build.json --pretty false && npm run typecheck --workspace @hcs-mesh/admin-dashboard",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "audit": "npm audit --omit=dev --audit-level=high",
+    "migrate": "npm run migrate --workspace @hcs-mesh/persistence-postgres",
+    "smoke": "node ./node_modules/tsx/dist/cli.mjs scripts/smoke-compose.ts",
+    "benchmark": "node ./node_modules/tsx/dist/cli.mjs scripts/benchmark.ts",
+    "dev:dashboard": "npm run dev --workspace @hcs-mesh/admin-dashboard",
+    "start:api": "npm run start --workspace @hcs-mesh/platform-api",
+    "start:worker": "npm run start --workspace @hcs-mesh/mirror-worker"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.15.6",
+    "tsx": "^4.20.0",
+    "typescript": "^5.8.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

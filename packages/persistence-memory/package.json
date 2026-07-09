@@ -1,0 +1,22 @@
+{
+  "name": "@hcs-mesh/persistence-memory",
+  "version": "0.1.0",
+  "private": true,
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "node ../../node_modules/typescript/bin/tsc -b tsconfig.json",
+    "typecheck": "node ../../node_modules/typescript/bin/tsc -b tsconfig.json --pretty false",
+    "lint": "node ../../node_modules/typescript/bin/tsc -b tsconfig.json --pretty false"
+  },
+  "dependencies": {
+    "@hcs-mesh/core": "0.1.0",
+    "@hcs-mesh/hedera-port": "0.1.0"
+  }
+}
